@@ -23,7 +23,7 @@ h1,h2{line-height:1.1;margin:0}h1{font-size:34px}h2{font-size:26px}p{margin:0}
 <style>
 #app{min-height:100%;display:flex;flex-direction:column}
 #top{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--paper)}
-#top .sp{flex:1}#top button{min-height:48px;padding:6px 14px;border-radius:16px;background:#fff;border:3px solid var(--line)}
+#top .sp{flex:1}#top #vo{padding:6px 10px}#top button{min-height:48px;padding:6px 14px;border-radius:16px;background:#fff;border:3px solid var(--line)}
 .coin{display:inline-flex;gap:6px;align-items:center;font-size:21px}.coin i{width:24px;height:24px;border-radius:50%;background:var(--sun);border:3px solid #a87a1c;display:inline-block}
 #view{flex:1;display:grid;align-content:start}#view>*{margin-bottom:16px}#view>.pond{margin-bottom:0}
 #nav{position:sticky;bottom:0;z-index:5;display:flex;background:var(--paper);padding:8px max(8px,calc(50% - 300px)) 10px;gap:8px}
@@ -98,13 +98,21 @@ const $=s=>document.querySelector(s),view=$('#view'),dlg=$('#dlg');
 const R=n=>Math.floor(Math.random()*n),mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=R(i--);[a[i],a[j]]=[a[j],a[i]]}return a},one=a=>a[R(a.length)];
 /* ---------- saved on this device only ---------- */
 const KEY='lilypadhop1';
-const fresh=()=>({grade:null,pos:[0,0,0,0],v:2,coins:0,own:['green','none'],col:'green',hat:'none',pals:{},buddy:null,seen:{},talk:false,sound:false,still:false,gar:{p:[{k:'carrot',f:'happy',h:'none',s:2},{k:'sun',f:'happy',h:'none',s:0},0,0,0,0],b:[{k:'tomato',f:'happy',h:'bow',s:0}]}});
+const fresh=()=>({grade:null,pos:[0,0,0,0],v:2,coins:0,own:['green','none'],col:'green',hat:'none',pals:{},buddy:null,seen:{},talk:true,vv:true,sound:false,still:false,gar:{p:[{k:'carrot',f:'happy',h:'none',s:2},{k:'sun',f:'happy',h:'none',s:0},0,0,0,0],b:[{k:'tomato',f:'happy',h:'bow',s:0}]}});
 let S=fresh();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){if(!o.v&&o.pos)o.pos=o.pos.map(n=>Math.floor(n/7)*10+[0,1,2,3,5,7,9][n%7]);S={...S,...o,v:2}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const look=()=>document.body.classList.toggle('still',S.still);
 /* ---------- voice and soft sounds ---------- */
-const speak=(t,force)=>{if(!S.talk&&!force)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/−/g,'negative ').replace(/×/g,'times').replace(/_+/g,'blank'));u.rate=.8;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}};
-const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+/* uses the best English voice on the device; each teacher sounds a little different */
+const canTalk='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+const best=man=>{let v=[];try{v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang))}catch(e){}
+ const men=/\b(male|guy|daniel|aaron|david|mark|alex|fred|arthur|ryan|andrew|brian|christopher|tom)\b/i,like=man?men:/\b(female|samantha|ava|allison|susan|aria|jenny|zira|karen|moira|google us english)\b/i;
+ const pts=x=>(like.test(x.name)?8:0)-(!man&&men.test(x.name)?6:0)+(/natural|neural|premium|enhanced|siri/i.test(x.name)?5:0)+(/google/i.test(x.name)?2:0)+(/en.us/i.test(x.lang)?2:0)+(x.default?1:0);
+ return v.sort((a,b)=>pts(b)-pts(a))[0]};
+if(canTalk)try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
+let keep;
+const speak=(t,force,who,end)=>{if(!S.talk&&!force||!canTalk)return;try{speechSynthesis.cancel();const u=keep=new SpeechSynthesisUtterance(t.replace(/−/g,'negative ').replace(/×/g,'times').replace(/_+/g,'blank')),v=best(who==1);if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.rate=.85;u.pitch=[1.1,.9,1.25][who]||1.1;if(end)u.onend=()=>{if(keep==u)end()};speechSynthesis.speak(u)}catch(e){}};
+const hush=()=>{keep=null;try{speechSynthesis.cancel()}catch(e){}};
 let ac;const ding=fs=>{if(!S.sound)return;try{ac=ac||new AudioContext();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.16;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.04);g.gain.linearRampToValueAtTime(0,t+.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4)})}catch(e){}};
 /* ---------- drawings ---------- */
 const COL={green:['#78b06c','#5b9152','#d7eac0'],blue:['#7ba7cc','#5b87ad','#dbeaf5'],purple:['#a48cc0','#836aa1','#e7deef'],orange:['#dfa06c','#bd7f4c','#f7e3cd'],pink:['#d995aa','#b87389','#f7e0e6'],yellow:['#dfc263','#b99a3e','#faf0cb'],red:['#cc7b72','#a95b53','#f3d8d3'],rainbow:['url(#rb)','#836aa1','#fff6df']};
@@ -179,8 +187,10 @@ const ORD=[0,1,2,1,3,1,4,1,5,6],NP=ORD.length,abcPart=i=>ORD.slice(0,i).filter(x
 const PONDS=5,at=()=>S.pos[S.grade],GIFT={1:'bow',2:'flower',3:'star'};
 let tab='pond',L=null,shownPond=null,frogAt=null;
 const NAV=[['pond','Pond'],['pals','Friends'],['shop','My frog']];
+const spk=on=>`<svg width="30" height="30" viewBox="0 0 30 30" style="display:block" aria-hidden="true"><path d="M3 11h6l8-7v22l-8-7H3z" fill="#1d3a3f"/>${on?'<path d="M21 10q5 5 0 10M24 6q9 9 0 18" stroke="#2f6b4a" stroke-width="3" fill="none" stroke-linecap="round"/>':'<path d="M20 11l8 8M28 11l-8 8" stroke="#a03a58" stroke-width="3" stroke-linecap="round"/>'}</svg>`;
 const chrome=on=>{$('#top').hidden=$('#nav').hidden=!on;if(!on)return;
- $('#top').innerHTML=`<span class="coin" aria-label="${S.coins} coins"><i></i>${S.coins}</span><span class="sp"></span><button id="brk">Break</button><button id="set">Settings</button>`;
+ $('#top').innerHTML=`<span class="coin" aria-label="${S.coins} coins"><i></i>${S.coins}</span><span class="sp"></span><button id="vo" aria-pressed="${S.talk}" aria-label="Voice ${S.talk?'on':'off'}">${spk(S.talk)}</button><button id="brk">Break</button><button id="set">Settings</button>`;
+ $('#vo').onclick=()=>{S.talk=!S.talk;save();hush();chrome(true);$('#vo').focus();speak('Hi! I can talk now.')};
  $('#nav').innerHTML=NAV.map(([k,n])=>`<button data-tab="${k}" aria-current="${k==tab}">${n}</button>`).join('')+'<button id="tv"><svg width="44" height="34" viewBox="0 0 44 34" aria-hidden="true"><rect x="2" y="2" width="40" height="30" rx="6" fill="#dcebf3" stroke="#56718a" stroke-width="4"/><path d="M17 9v16l13-8z" fill="#2f6b4a"/></svg>Videos</button>';
  $('#brk').onclick=rest;$('#set').onclick=settings;$('#tv').onclick=videos;
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab))};
@@ -190,7 +200,7 @@ function start(){chrome(false);view.innerHTML=`<div class="wrap" style="padding-
 <h2>2. Do you want the game to talk?</h2><div class="row mid"><button class="soft" data-t="1" aria-pressed="${S.talk}">Yes, talk</button><button class="soft" data-t="0" aria-pressed="${!S.talk}">No, quiet</button></div>
 <button class="big" id="play" ${S.grade==null?'hidden':''}>Play</button></div></div>`;
  view.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.grade=+b.dataset.g;save();start()});
- view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.talk=b.dataset.t=='1';S.sound=S.talk;save();start();speak('Hello!')});
+ view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.talk=b.dataset.t=='1';S.sound=S.vv=S.talk;save();start();speak('Hello!')});
  $('#play').onclick=()=>{shownPond=frogAt=null;go('pond')}}
 const reeds=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0Q-6-60-22-96M8 0Q8-70 4-130M16 0q8-50 26-78" stroke="#4c8560" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="-3" y="-160" width="13" height="38" rx="6" fill="#8d6848"/><rect x="-30" y="-122" width="12" height="32" rx="6" fill="#8d6848" transform="rotate(-14 -24 -106)"/></g>`;
 function pond(){
@@ -353,13 +363,13 @@ const V=[
  {n:'More shapes',t:1,s:[[trio('rectangle','oval'),'Hi! I am Mr. Sam. Here are more shapes.'],[drawn('rectangle','#8fbf86'),'Watch me draw. This is a rectangle.'],[counted('rectangle','#8fbf86'),'Count the sides with me. 1, 2, 3, 4. Two sides are long. Two sides are short.'],['<span style="font-size:88px">🚪</span>','A door is a rectangle.'],[drawn('oval','#a48cc0'),'Watch me draw. This is an oval. It is like a long circle.'],['<span style="font-size:88px">🥚</span>','An egg looks like an oval.'],[trio('rectangle','oval'),'Rectangle, oval. Good job, class!']],q:'Which one is the rectangle?',o:[[f1('rectangle','#7ba7cc',60),1],[f1('oval','#7ba7cc',60),0]]},
  {n:'Star, heart, diamond',t:2,s:[[trio('star','heart','diamond'),'Hi! I am Miss Amy. Here are 3 fun shapes.'],[drawn('star','#dfc263'),'Watch me draw. This is a star.'],[counted('star','#dfc263'),'Count the points with me. 1, 2, 3, 4, 5. This star has 5 points.'],[drawn('heart','#d995aa'),'Watch me draw. This is a heart. It has 2 bumps on top.'],[drawn('diamond','#7ba7cc'),'Watch me draw. This is a diamond.'],[counted('diamond','#7ba7cc'),'Count the sides with me. 1, 2, 3, 4. A diamond has 4 sides.'],[trio('star','heart','diamond'),'Star, heart, diamond. Good job, class!']],q:'Which one is the star?',o:[[f1('star','#7ba7cc',60),1],[f1('heart','#7ba7cc',60),0]]}];
 function videos(){pop(`<h2>Videos</h2><div class="grid" style="grid-template-columns:1fr 1fr">${ORDV.map(i=>[V[i],i]).map(([v,i])=>`<button class="item" data-v="${i}"><div style="height:74px;overflow:hidden"><div style="width:84px;margin:auto" class="face">${person(v.t)}</div></div><span style="font-size:20px">${v.n}</span><br>${S.seen[i]?'★ Watch again':'▶ Watch'}</button>`).join('')}</div><button class="big" id="x" style="width:100%;margin-top:14px">Close</button>`);$('#x').onclick=shut;dlg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>watch(+b.dataset.v))}
-function watch(i){const v=V[i];let k=0,tm,on=true;pop(`<h2 style="margin-bottom:10px">${v.n}</h2><div class="screen"></div><div class="steps" style="margin-top:10px"></div><p class="cap" aria-live="polite"></p><div class="row mid" id="ctl"><button class="soft" id="bk">Back</button><button class="big" id="pp">Pause</button><button class="soft" id="fw">Next</button></div><button class="soft" id="x" style="width:100%;margin-top:12px">All videos</button>`);
- const d=s=>dlg.querySelector(s);close=()=>clearTimeout(tm);d('#x').onclick=()=>{clearTimeout(tm);videos()};
- const show=()=>{clearTimeout(tm);if(k>=v.s.length)return quiz();d('.screen').innerHTML=klass(v.t,on,v.s[k][0]);d('.cap').textContent=v.s[k][1];d('.steps').innerHTML=v.s.map((_,j)=>`<i style="background:${j<=k?'#2f6b4a':'#e6decb'}"></i>`).join('');d('#pp').textContent=on?'Pause':'Play';if(on){speak(v.s[k][1]);tm=setTimeout(()=>{k++;show()},Math.max(4000,v.s[k][1].length*110))}else hush()};
+function watch(i){const v=V[i];let k=0,tm,on=true;pop(`<h2 style="margin-bottom:10px">${v.n}</h2><div class="screen"></div><div class="steps" style="margin-top:10px"></div><p class="cap" aria-live="polite"></p><div class="row mid" id="ctl"><button class="soft" id="bk">Back</button><button class="big" id="pp">Pause</button><button class="soft" id="fw">Next</button></div><div class="row" style="margin-top:12px;flex-wrap:nowrap"><button class="soft" id="vv" style="flex:1"></button><button class="soft" id="x" style="flex:1">All videos</button></div>`);
+ const d=s=>dlg.querySelector(s),tell=(t,end)=>{if(S.vv)speak(t,true,v.t,end)},vb=()=>{d('#vv').innerHTML=`<span style="display:inline-flex;gap:8px;align-items:center">${spk(S.vv&&canTalk)}${!canTalk?'No voice here':S.vv?'Voice on':'Voice off'}</span>`};let quizOn=false;vb();d('#vv').onclick=()=>{S.vv=!S.vv;save();vb();hush();quizOn?tell(v.q):on&&show()};close=()=>clearTimeout(tm);d('#x').onclick=()=>{clearTimeout(tm);videos()};
+ const show=()=>{clearTimeout(tm);if(k>=v.s.length)return quiz();d('.screen').innerHTML=klass(v.t,on,v.s[k][0]);d('.cap').textContent=v.s[k][1];d('.steps').innerHTML=v.s.map((_,j)=>`<i style="background:${j<=k?'#2f6b4a':'#e6decb'}"></i>`).join('');d('#pp').textContent=on?'Pause':'Play';if(on){const t=v.s[k][1],me=k,t0=Date.now(),nxt=()=>{k++;show()};tell(t,()=>{if(!on||k!=me||quizOn)return;clearTimeout(tm);tm=setTimeout(nxt,Math.max(1200,3800-(Date.now()-t0)))});tm=setTimeout(nxt,Math.max(4000,t.length*(S.vv&&canTalk?190:110)))}else hush()};
  d('#pp').onclick=()=>{on=!on;show()};d('#bk').onclick=()=>{k=Math.max(0,k-1);show()};d('#fw').onclick=()=>{k++;show()};
- const quiz=()=>{d('.cap').textContent=v.q;speak(v.q);d('#ctl').hidden=true;d('.screen').innerHTML=klass(v.t,0,`<div class="opts">${mix(v.o).map(([h,ok])=>`<button class="opt" data-ok="${ok}">${h}</button>`).join('')}</div>`);
-  d('.screen').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.dataset.ok=='1'){const first=!S.seen[i];S.seen[i]=1;if(first)S.coins+=2;save();ding([523,659]);if(!$('#nav').hidden)chrome(true);const t='Yes. That is right.'+(first?' You got 2 coins.':'');d('.cap').textContent=t;speak(t);b.classList.add('yes');d('.screen').querySelectorAll('.opt').forEach(x=>x.disabled=true);d('#x').textContent='Pick a video'}
-   else{d('.cap').textContent='Not that one. '+v.q;speak('Not that one. Try again.');b.classList.add('no');d('[data-ok="1"]').classList.add('help')}})};show()}
+ const quiz=()=>{quizOn=true;d('.cap').textContent=v.q;tell(v.q);d('#ctl').hidden=true;d('.screen').innerHTML=klass(v.t,0,`<div class="opts">${mix(v.o).map(([h,ok])=>`<button class="opt" data-ok="${ok}">${h}</button>`).join('')}</div>`);
+  d('.screen').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.dataset.ok=='1'){const first=!S.seen[i];S.seen[i]=1;if(first)S.coins+=2;save();ding([523,659]);if(!$('#nav').hidden)chrome(true);const t='Yes. That is right.'+(first?' You got 2 coins.':'');d('.cap').textContent=t;tell(t);b.classList.add('yes');d('.screen').querySelectorAll('.opt').forEach(x=>x.disabled=true);d('#x').textContent='Pick a video'}
+   else{d('.cap').textContent='Not that one. '+v.q;tell('Not that one. Try again.');b.classList.add('no');d('[data-ok="1"]').classList.add('help')}})};show()}
 look();S.grade==null?start():go('pond');
 let rw=innerWidth>=720;addEventListener('resize',()=>{if(rw!=(rw=innerWidth>=720)&&tab=='pond'&&!L&&$('.pads'))pond()});
 }
