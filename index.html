@@ -80,6 +80,16 @@ dialog::backdrop{background:#16353a99}
 .screen{background:#dcebf3;border:8px solid #56718a;border-radius:22px;height:210px;display:grid;place-items:center;font-size:58px;overflow:hidden;text-align:center;line-height:1.1}
 .screen>div{animation:come .7s ease-out}@keyframes come{from{transform:translateY(24px);opacity:.2}}
 .screen svg{vertical-align:middle}
+.gdn{border-radius:22px;overflow:hidden;background:#cfe6ee;border:4px solid #7a5a3d}
+.gsky{display:flex;justify-content:space-between;align-items:flex-end;height:70px;padding:0 14px}
+.soil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 8px;background:#a87d57;border-top:10px solid #7fae6c}
+.plot{position:relative;height:98px;border-radius:18px;display:grid;place-items:end center;cursor:pointer}.plot::before{content:"";position:absolute;left:8%;right:8%;bottom:2px;height:26px;border-radius:50%;background:#6d4c33}
+.plot.on,.bsk.on{outline:4px dashed #fff6d2;outline-offset:-4px}
+.gi{position:relative;padding:0;touch-action:none;border-radius:16px;border:3px solid transparent;width:84px;height:88px}.gi svg{display:block;width:100%;height:100%;pointer-events:none}.gi.pick{border-color:#17324f;background:#ffffffaa}.gi.away{opacity:.25}
+.plot .gi.g svg{animation:sway 4s ease-in-out infinite;transform-origin:50% 95%}@keyframes sway{50%{transform:rotate(3deg)}}
+.bsk{flex:1;display:flex;flex-wrap:wrap;gap:4px;min-height:92px;padding:8px;border-radius:14px 14px 34px 34px;background:#d9b382;border:4px solid #a07343;align-items:center;cursor:pointer}.bsk .gi{width:62px;height:66px}
+.ghost{position:fixed;z-index:9;pointer-events:none;width:84px;height:88px;margin:-54px 0 0 -42px}.ghost svg{width:100%;height:100%}
+.mk{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.mk button{padding:4px;width:66px;height:66px;min-height:0}.mk svg{width:100%;height:100%;display:block}
 .cap{min-height:62px;font-size:21px;text-align:center;padding:10px 0}
 </style>
 <dialog id="dlg" aria-label="Pop-up"></dialog>
@@ -89,7 +99,7 @@ const $=s=>document.querySelector(s),view=$('#view'),dlg=$('#dlg');
 const R=n=>Math.floor(Math.random()*n),mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=R(i--);[a[i],a[j]]=[a[j],a[i]]}return a},one=a=>a[R(a.length)];
 /* ---------- saved on this device only ---------- */
 const KEY='lilypadhop1';
-const fresh=()=>({grade:null,pos:[0,0,0,0],coins:0,own:['green','none'],col:'green',hat:'none',pals:{},buddy:null,seen:{},talk:false,sound:false,still:false});
+const fresh=()=>({grade:null,pos:[0,0,0,0],coins:0,own:['green','none'],col:'green',hat:'none',pals:{},buddy:null,seen:{},talk:false,sound:false,still:false,gar:{p:[{k:'carrot',f:'happy',h:'none',s:2},{k:'sun',f:'happy',h:'none',s:0},0,0,0,0],b:[{k:'tomato',f:'happy',h:'bow',s:0}]}});
 let S=fresh();try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const look=()=>document.body.classList.toggle('still',S.still);
@@ -232,7 +242,52 @@ function chat(p){const log=[[0,`Hi. I am ${p.n}.`]];const draw=()=>{const chair=
 let close=()=>{};const pop=h=>{hush();dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
 const shut=()=>dlg.close();dlg.onclose=()=>{close();close=()=>{};hush()};
 function safe(){pop(`<div style="display:grid;gap:14px"><h2>Tell a grown-up</h2><p>1. Stop playing.</p><p>2. Go to a grown-up you trust.</p><p>3. Tell them what happened.</p><p>You are not in trouble.</p><p><b>Never tell people online</b> your phone number, your address, your school, or your parents' names.</p><button class="big" id="x">Okay</button></div>`);$('#x').onclick=shut;speak('Stop playing. Go to a grown-up you trust. Tell them what happened. You are not in trouble.')}
-function rest(){pop(`<div class="row mid" style="flex-direction:column;gap:14px"><h2>Break time</h2><div style="width:190px">${frog(S.col,S.hat,1)}</div><p>Rest as long as you want. The game will wait.</p><button class="big" id="x">I am ready</button></div>`);$('#x').onclick=shut}
+/* break garden: nothing here can be wrong */
+const LEAF='#5b9152',ring=[...Array(10)].map((_,i)=>`<ellipse cx="50" cy="12" rx="8" ry="13" fill="#e8bd4a" transform="rotate(${i*36} 50 36)"/>`).join('');
+const PL={carrot:{n:'carrot',y:54,t:34,b:`<path d="M50 38Q26 22 32 6q14 6 18 26Q46 10 52 0q10 12 0 32 4-20 18-24 4 16-20 30z" fill="${LEAF}"/><path d="M24 44q26-20 52 0-4 34-26 54-22-20-26-54z" fill="#df9150"/><path d="M29 72h12M60 80h9" stroke="#bd7434" stroke-width="3" stroke-linecap="round"/>`},
+tomato:{n:'tomato',y:62,t:34,b:`<ellipse cx="50" cy="64" rx="36" ry="32" fill="#cc6a60"/><path d="M50 40 30 32l14-2 6-14 6 14 14 2z" fill="${LEAF}"/>`},
+sun:{n:'sunflower',y:36,t:12,b:`<path d="M50 50v50" stroke="${LEAF}" stroke-width="7"/><path d="M50 84Q26 84 24 66q22 0 26 18zM50 90q24 0 26-18-22 0-26 18z" fill="${LEAF}"/>${ring}<circle cx="50" cy="36" r="21" fill="#d6a566"/>`},
+mush:{n:'mushroom',y:72,t:24,b:'<path d="M32 50h36l4 46H28z" fill="#f4e7cf"/><path d="M8 56q4-40 42-40t42 40q-42 10-84 0z" fill="#a48cc0"/><g fill="#efe6f6"><circle cx="32" cy="38" r="6"/><circle cx="54" cy="30" r="7"/><circle cx="74" cy="44" r="5"/></g>'},
+berry:{n:'strawberry',y:56,t:32,b:`<path d="M50 98Q10 72 16 44q12-14 34-6 22-8 34 6 6 28-34 54z" fill="#d0667a"/><g fill="#fbe3a6"><circle cx="28" cy="50" r="2.5"/><circle cx="72" cy="50" r="2.5"/><circle cx="36" cy="78" r="2.5"/><circle cx="64" cy="78" r="2.5"/><circle cx="50" cy="88" r="2.5"/></g><path d="M50 42 26 38l16-6 8-12 8 12 16 6z" fill="${LEAF}"/>`},
+pump:{n:'pumpkin',y:64,t:32,b:`<path d="M46 36q-2-14 8-20l6 6q-6 4-4 14z" fill="${LEAF}"/><ellipse cx="26" cy="66" rx="20" ry="28" fill="#d58a45"/><ellipse cx="74" cy="66" rx="20" ry="28" fill="#d58a45"/><ellipse cx="50" cy="66" rx="25" ry="31" fill="#e59f5a"/>`}};
+const eyes='<circle cx="-10" cy="-3" r="3.6"/><circle cx="10" cy="-3" r="3.6"/>',ln='fill="none" stroke="#1d3a3f" stroke-width="3" stroke-linecap="round"';
+const FA={happy:eyes+`<path d="M-8 6q8 8 16 0" ${ln}/>`,sleepy:`<path d="M-15-3q5 4 10 0M5-3q5 4 10 0M-4 8h8" ${ln}/>`,silly:eyes+`<path d="M-2 7h9v4a4.500 4.500 0 0 1-9 0z" fill="#d0667a"/><path d="M-8 6h16" ${ln}/>`,wow:eyes+'<ellipse cy="9" rx="4" ry="5"/>'};
+const HTS=['none','bow','flower','crown'];
+const body=x=>{const k=PL[x.k];return`${k.b}<g transform="translate(50 ${k.y})" fill="#1d3a3f">${FA[x.f]}</g><g transform="translate(20 ${k.t-14}) scale(.6)">${HAT[x.h]}</g>`};
+const plant=(x,ground)=>x.s==2?`<svg viewBox="0 -14 100 116" aria-hidden="true">${body(x)}</svg>`
+ :x.s==1?`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 92V56" stroke="${LEAF}" stroke-width="7" stroke-linecap="round"/><path d="M50 62Q22 62 20 38q28 0 30 24zM50 62q28 0 30-24-28 0-30 24z" fill="#78b06c"/></svg>`
+ :ground?`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 62q14 14 0 26-14-12 0-26z" fill="#f0d9a8" stroke="#8a6a3c" stroke-width="3"/></svg>`
+ :`<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="18" y="6" width="64" height="88" rx="8" fill="#fffaf0" stroke="#8a6a3c" stroke-width="4"/><path d="M18 24h64" stroke="#8a6a3c" stroke-width="3"/><g transform="translate(27 38) scale(.46)">${body(x)}</g></svg>`;
+const CAN='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 44 10 28" stroke="#5b87ad" stroke-width="9" stroke-linecap="round"/><path d="M4 34 16 16" stroke="#406888" stroke-width="8" stroke-linecap="round"/><path d="M66 46q28-10 24 14-4 18-22 20" stroke="#406888" stroke-width="7" fill="none"/><path d="M34 40h38l6 48H28z" fill="#7ba7cc"/><ellipse cx="53" cy="40" rx="19" ry="6" fill="#406888"/></svg>';
+const nm=x=>PL[x.k].n+(x.s==2?'':x.s?' sprout':' seed');
+function rest(){garden('Rest or play. The game will wait.')}
+function garden(note){const G=S.gar;let msg=note,pick=null;
+ const get=a=>a=='can'?null:a[0]=='p'?G.p[+a.slice(1)]:G.b[+a.slice(1)];
+ const say=t=>{msg=t;draw();speak(t)};
+ const move=(from,to)=>{pick=null;if(!to||from==to)return draw();
+  if(from=='can'){if(to[0]!='p')return draw();const x=G.p[+to.slice(1)];if(!x)return say('No seed here yet. Put a seed in first.');if(x.s==2)return say(`The ${PL[x.k].n} drank the water. Thank you!`);x.s++;save();ding([523,659]);return say(x.s==1?'The seed drank the water. Now it is a sprout. Water it one more time.':`It grew! It is a ${PL[x.k].n}.`)}
+  const x=get(from);if(to[0]=='p'){const i=+to.slice(1);if(G.p[i])return say('This spot is full. Pick an empty spot.');take(from);G.p[i]=x;save();ding([523]);return say(x.s==2?`You planted the ${nm(x)} again.`:'You planted it. Plants need water and sun. Drag the water can to it.')}
+  if(from[0]=='b')return draw();take(from);G.b.push(x);save();ding([523]);say(`The ${nm(x)} is in your basket. You can plant it again.`)};
+ const take=a=>{a[0]=='p'?G.p[+a.slice(1)]=0:G.b.splice(+a.slice(1),1)};
+ const it=(x,a)=>`<button class="gi ${x.s==2?'g':''} ${pick==a?'pick':''}" data-it="${a}" aria-label="${nm(x)}">${plant(x,a[0]=='p')}</button>`;
+ function draw(){const y=dlg.scrollTop;dlg.innerHTML=`<div style="display:grid;gap:10px"><div class="row" style="flex-wrap:nowrap"><h2 style="flex:1">Break garden</h2><button class="say" id="ear" aria-label="Read it to me" style="width:48px;height:48px">${EAR}</button></div><p id="gm" aria-live="polite" style="min-height:50px">${msg}</p>
+ <div class="gdn"><div class="gsky"><svg width="52" height="60" viewBox="0 0 52 60" aria-hidden="true"><circle cx="26" cy="28" r="20" fill="#f3cf73"/></svg><div style="width:66px">${frog(S.col,S.hat,1)}</div></div><div class="soil">${G.p.map((x,i)=>`<div class="plot ${pick&&(pick=='can'?x:!x)?'on':''}" data-at="p${i}" role="button" tabindex="0" aria-label="Garden spot ${i+1}">${x?it(x,'p'+i):''}</div>`).join('')}</div></div>
+ <div class="row" style="flex-wrap:nowrap;align-items:stretch"><button class="gi ${pick=='can'?'pick':''}" data-it="can" aria-label="Water can" style="flex:none">${CAN}</button><div class="bsk ${pick&&pick[0]=='p'?'on':''}" data-at="b" role="button" tabindex="0" aria-label="Basket">${G.b.map((x,i)=>it(x,'b'+i)).join('')||'<span style="margin:auto">My basket</span>'}</div></div>
+ <button class="soft" id="mk">Make a plant friend</button><button class="big" id="x">I am ready</button></div>`;dlg.scrollTop=y;wire()}
+ function wire(){$('#x').onclick=shut;$('#ear').onclick=()=>speak(msg,true);$('#mk').onclick=()=>G.b.length>=24?say('Your basket is full. Plant some first.'):maker();
+  dlg.querySelectorAll('[data-at]').forEach(d=>{d.onclick=()=>{if(pick)move(pick,d.dataset.at)};d.onkeydown=e=>{if(e.target==d&&(e.key=='Enter'||e.key==' ')){e.preventDefault();d.onclick()}}});
+  dlg.querySelectorAll('[data-it]').forEach(b=>{const a=b.dataset.it;let sx=null,sy,gh=null,was=false;
+   const end=()=>{sx=null;if(gh){gh.remove();gh=null}b.classList.remove('away')};
+   b.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;was=false;b.setPointerCapture(e.pointerId)};
+   b.onpointermove=e=>{if(sx==null)return;if(!gh&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){was=true;gh=document.createElement('div');gh.className='ghost';gh.innerHTML=a=='can'?CAN:plant(get(a),false);dlg.append(gh);b.classList.add('away')}if(gh){gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px'}};
+   b.onpointerup=e=>{if(sx==null)return;const g=gh;end();if(g){const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-at]');move(a,t&&t.dataset.at)}};
+   b.onpointercancel=end;
+   b.onclick=e=>{e.stopPropagation();if(was){was=false;return}if(pick&&pick!=a){const t=b.closest('[data-at]');if(t&&(pick=='can'||pick[0]!=t.dataset.at[0]))return move(pick,t.dataset.at)}pick=pick==a?null:a;draw()}})}
+ const maker=()=>{const x={k:'carrot',f:'happy',h:'none',s:2};const show=()=>{const row=(t,key,ks,lab)=>`<b>${t}</b><div class="mk">${ks.map(v=>`<button class="soft" data-k="${key}" data-v="${v}" aria-pressed="${x[key]==v}" aria-label="${lab(v)}">${plant({...x,[key]:v})}</button>`).join('')}</div>`;
+  dlg.innerHTML=`<div style="display:grid;gap:8px;text-align:center"><h2>Make a plant friend</h2><div style="width:120px;margin:auto">${plant(x)}</div>${row('Plant','k',Object.keys(PL),v=>PL[v].n)}${row('Face','f',Object.keys(FA),v=>v+' face')}${row('Hat','h',HTS,v=>HN[v])}<button class="big" id="ok">Put the seed in my basket</button><button class="soft" id="bk">Back</button></div>`;
+  dlg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{x[b.dataset.k]=b.dataset.v;const y=dlg.scrollTop;show();dlg.scrollTop=y});
+  $('#bk').onclick=()=>say(note);$('#ok').onclick=()=>{G.b.push({...x,s:0});save();dlg.scrollTop=0;say(`The ${PL[x.k].n} seed is in your basket. Drag it to an empty spot.`)}};show();dlg.scrollTop=0};
+ pop('');draw()}
 function settings(){const t=(k,n)=>`<button class="soft" data-s="${k}" aria-pressed="${k=='move'?!S.still:S[k]}">${n}: ${(k=='move'?!S.still:S[k])?'On':'Off'}</button>`;
  pop(`<div style="display:grid;gap:12px"><h2>Settings</h2>${t('talk','Talking')}${t('sound','Soft sounds')}${t('move','Moving pictures')}<h2>Grade</h2><div class="row">${GR.map((g,i)=>`<button class="soft" data-g="${i}" aria-pressed="${S.grade==i}">${g}</button>`).join('')}</div><h2>For grown-ups</h2><p style="font-weight:500">This game has no ads, no real money and no chat with strangers. It asks for no names. Progress is saved only on this device.</p><button class="soft" id="wipe">Erase all progress</button><button class="big" id="x">Done</button></div>`);
  $('#x').onclick=()=>{shut();shownPond=frogAt=null;go(tab)};
